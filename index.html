@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lost &amp; Found Management System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding: 24px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin-bottom: 6px; font-size: 28px; }
+    p.sub { color: #94a3b8; margin-bottom: 20px; }
+    .card { background: #1e293b; padding: 18px; border-radius: 10px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    input, select, button { padding: 10px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; width: 100%; }
+    button { background: #2563eb; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .toolbar input, .toolbar select { max-width: 240px; }
+    .items { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .item { background: #1e293b; padding: 16px; border-radius: 10px; border-left: 4px solid #38bdf8; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; margin-bottom: 8px; background: #0284c7; }
+    .claimed { border-left-color: #22c55e; }
+    .claimed .badge { background: #16a34a; }
+    .item h3 { margin-bottom: 6px; font-size: 18px; }
+    .meta { font-size: 13px; color: #cbd5e1; margin-bottom: 10px; }
+    .claim-btn { background: #16a34a; padding: 7px 12px; font-size: 13px; width: auto; }
+    .claim-btn:hover { background: #15803d; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Lost &amp; Found Management System</h1>
+    <p class="sub">Report lost or found items and track their status locally.</p>
+
+    <form class="card" id="itemForm">
+      <div class="grid">
+        <select id="type" required>
+          <option value="Lost">Lost Item</option>
+          <option value="Found">Found Item</option>
+        </select>
+        <input type="text" id="title" placeholder="Item name (e.g., ID Card, Keys)" required />
+        <input type="text" id="location" placeholder="Location (e.g., Library, Block A)" required />
+        <input type="text" id="contact" placeholder="Contact / Name" required />
+      </div>
+      <button type="submit">Add Report</button>
+    </form>
+
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="Search items or place..." />
+      <select id="filterType">
+        <option value="All">All Status</option>
+        <option value="Lost">Lost</option>
+        <option value="Found">Found</option>
+        <option value="Claimed">Claimed</option>
+      </select>
+    </div>
+
+    <div class="items" id="itemsList"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "lost_and_found_items_v1";
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    const form = document.getElementById("itemForm");
+    const itemsList = document.getElementById("itemsList");
+    const searchInput = document.getElementById("search");
+    const filterSelect = document.getElementById("filterType");
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function renderItems() {
+      const q = searchInput.value.toLowerCase().trim();
+      const filter = filterSelect.value;
+
+      const filtered = items.filter((it) => {
+        const matchesFilter = filter === "All" || it.status === filter;
+        const matchesQuery =
+          it.title.toLowerCase().includes(q) ||
+          it.location.toLowerCase().includes(q) ||
+          it.contact.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        itemsList.innerHTML = "<p class='sub'>No matching items found yet.</p>";
+        return;
+      }
+
+      itemsList.innerHTML = filtered
+        .map(
+          (it) => `
+          <div class="item ${it.status === "Claimed" ? "claimed" : ""}">
+            <span class="badge">${it.status}</span>
+            <h3>${it.title}</h3>
+            <div class="meta">Place: ${it.location}<br/>Contact: ${it.contact}</div>
+            ${
+              it.status !== "Claimed"
+                ? `<button class="claim-btn" onclick="markClaimed(${it.id})">Mark Claimed</button>`
+                : ""
+            }
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.markClaimed = function (id) {
+      items = items.map((it) => (it.id === id ? { ...it, status: "Claimed" } : it));
+      saveItems();
+      renderItems();
+    };
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const newItem = {
+        id: Date.now(),
+        status: document.getElementById("type").value,
+        title: document.getElementById("title").value.trim(),
+        location: document.getElementById("location").value.trim(),
+        contact: document.getElementById("contact").value.trim(),
+      };
+      items.unshift(newItem);
+      saveItems();
+      renderItems();
+      form.reset();
+    });
+
+    searchInput.addEventListener("input", renderItems);
+    filterSelect.addEventListener("change", renderItems);
+
+    renderItems();
+  </script>
+</body>
+</html>
