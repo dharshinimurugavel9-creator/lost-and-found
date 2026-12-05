@@ -3,135 +3,590 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lost &amp; Found Management System</title>
+  <title>Lost & Found Management System</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; padding: 24px; }
-    .container { max-width: 900px; margin: 0 auto; }
-    h1 { margin-bottom: 6px; font-size: 28px; }
-    p.sub { color: #94a3b8; margin-bottom: 20px; }
-    .card { background: #1e293b; padding: 18px; border-radius: 10px; margin-bottom: 20px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    input, select, button { padding: 10px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; width: 100%; }
-    button { background: #2563eb; border: none; font-weight: bold; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
-    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
-    .toolbar input, .toolbar select { max-width: 240px; }
-    .items { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-    .item { background: #1e293b; padding: 16px; border-radius: 10px; border-left: 4px solid #38bdf8; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; margin-bottom: 8px; background: #0284c7; }
-    .claimed { border-left-color: #22c55e; }
-    .claimed .badge { background: #16a34a; }
-    .item h3 { margin-bottom: 6px; font-size: 18px; }
-    .meta { font-size: 13px; color: #cbd5e1; margin-bottom: 10px; }
-    .claim-btn { background: #16a34a; padding: 7px 12px; font-size: 13px; width: auto; }
-    .claim-btn:hover { background: #15803d; }
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --lost: #ef4444;
+      --found: #f59e0b;
+      --claimed: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 18px 60px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .btn-clear-all {
+      background: transparent;
+      color: #fca5a5;
+      border: 1px solid #7f1d1d;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .btn-clear-all:hover {
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .stat-lost .stat-value { color: #f87171; }
+    .stat-found .stat-value { color: #fbbf24; }
+    .stat-claimed .stat-value { color: #34d399; }
+
+    /* Form Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .form-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 2fr repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Items Grid */
+    .items-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .item-card.lost { border-left-color: var(--lost); }
+    .item-card.found { border-left-color: var(--found); }
+    .item-card.claimed { border-left-color: var(--claimed); }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .badge.lost { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .badge.found { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge.claimed { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+    .item-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      text-transform: capitalize;
+    }
+
+    .item-meta {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .item-desc {
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-claim {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #059669;
+      color: #6ee7b7;
+    }
+
+    .btn-delete {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: #991b1b;
+      color: #fca5a5;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      grid-column: 1 / -1;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Lost &amp; Found Management System</h1>
-    <p class="sub">Report lost or found items and track their status locally.</p>
-
-    <form class="card" id="itemForm">
-      <div class="grid">
-        <select id="type" required>
-          <option value="Lost">Lost Item</option>
-          <option value="Found">Found Item</option>
-        </select>
-        <input type="text" id="title" placeholder="Item name (e.g., ID Card, Keys)" required />
-        <input type="text" id="location" placeholder="Location (e.g., Library, Block A)" required />
-        <input type="text" id="contact" placeholder="Contact / Name" required />
+    <header>
+      <div>
+        <h1>Lost &amp; Found Management System</h1>
+        <p class="subtitle">Report, search, filter, edit, and track lost or found items locally.</p>
       </div>
-      <button type="submit">Add Report</button>
-    </form>
+      <button class="btn-clear-all" id="clearAllBtn" type="button">Clear All Items</button>
+    </header>
 
-    <div class="toolbar">
-      <input type="text" id="search" placeholder="Search items or place..." />
-      <select id="filterType">
+    <!-- Stats Dashboard -->
+    <section class="stats-grid" aria-label="Dashboard statistics">
+      <div class="stat-card">
+        <div class="stat-label">Total Reports</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card stat-lost">
+        <div class="stat-label">Lost Items</div>
+        <div class="stat-value" id="statLost">0</div>
+      </div>
+      <div class="stat-card stat-found">
+        <div class="stat-label">Found Items</div>
+        <div class="stat-value" id="statFound">0</div>
+      </div>
+      <div class="stat-card stat-claimed">
+        <div class="stat-label">Claimed</div>
+        <div class="stat-value" id="statClaimed">0</div>
+      </div>
+    </section>
+
+    <!-- Add / Edit Item Form -->
+    <section class="card">
+      <div class="form-title" id="formTitle">Report a Lost or Found Item</div>
+      <form id="itemForm">
+        <div class="form-grid">
+          <select id="itemType" required>
+            <option value="Lost Item">Lost Item</option>
+            <option value="Found Item">Found Item</option>
+          </select>
+
+          <select id="itemCategory" required>
+            <option value="ID Card">ID Card</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Keys">Keys</option>
+            <option value="Books & Notes">Books &amp; Notes</option>
+            <option value="Bag / Wallet">Bag / Wallet</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <input type="text" id="itemName" placeholder="Item name (e.g., College ID Card, Charger)" required />
+          <input type="text" id="itemLocation" placeholder="Location (e.g., Central Library, Block A)" required />
+          <input type="text" id="itemContact" placeholder="Contact / Reporter Name" required />
+          <input type="date" id="itemDate" required />
+
+          <textarea class="full-width" id="itemDesc" placeholder="Optional details (color, brand, distinguishing marks...)"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="submitBtn">Add Report</button>
+          <button type="button" class="btn-secondary" id="cancelEditBtn" style="display: none;">Cancel Edit</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Search & Multi-Filters -->
+    <section class="filter-bar">
+      <input type="text" id="searchInput" placeholder="Search by item name, place, contact, or description..." />
+      <select id="typeFilter">
+        <option value="All">All Types</option>
+        <option value="Lost Item">Lost Item</option>
+        <option value="Found Item">Found Item</option>
+      </select>
+      <select id="categoryFilter">
+        <option value="All">All Categories</option>
+        <option value="ID Card">ID Card</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Keys">Keys</option>
+        <option value="Books & Notes">Books &amp; Notes</option>
+        <option value="Bag / Wallet">Bag / Wallet</option>
+        <option value="Other">Other</option>
+      </select>
+      <select id="statusFilter">
         <option value="All">All Status</option>
-        <option value="Lost">Lost</option>
-        <option value="Found">Found</option>
+        <option value="Open">Open</option>
         <option value="Claimed">Claimed</option>
       </select>
-    </div>
+    </section>
 
-    <div class="items" id="itemsList"></div>
+    <!-- Items Display -->
+    <section class="items-list" id="itemsList"></section>
   </div>
 
   <script>
     const STORAGE_KEY = "lost_and_found_items_v1";
     let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let editingId = null;
 
-    const form = document.getElementById("itemForm");
+    const itemForm = document.getElementById("itemForm");
+    const formTitle = document.getElementById("formTitle");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    const itemType = document.getElementById("itemType");
+    const itemCategory = document.getElementById("itemCategory");
+    const itemName = document.getElementById("itemName");
+    const itemLocation = document.getElementById("itemLocation");
+    const itemContact = document.getElementById("itemContact");
+    const itemDate = document.getElementById("itemDate");
+    const itemDesc = document.getElementById("itemDesc");
+
+    const searchInput = document.getElementById("searchInput");
+    const typeFilter = document.getElementById("typeFilter");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const statusFilter = document.getElementById("statusFilter");
     const itemsList = document.getElementById("itemsList");
-    const searchInput = document.getElementById("search");
-    const filterSelect = document.getElementById("filterType");
+
+    function setDefaultDate() {
+      itemDate.value = new Date().toISOString().split("T")[0];
+    }
 
     function saveItems() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     }
 
-    function renderItems() {
-      const q = searchInput.value.toLowerCase().trim();
-      const filter = filterSelect.value;
+    function updateStats() {
+      document.getElementById("statTotal").textContent = items.length;
+      document.getElementById("statLost").textContent = items.filter((i) => i.type === "Lost Item" && i.status !== "Claimed").length;
+      document.getElementById("statFound").textContent = items.filter((i) => i.type === "Found Item" && i.status !== "Claimed").length;
+      document.getElementById("statClaimed").textContent = items.filter((i) => i.status === "Claimed").length;
+    }
 
-      const filtered = items.filter((it) => {
-        const matchesFilter = filter === "All" || it.status === filter;
-        const matchesQuery =
-          it.title.toLowerCase().includes(q) ||
-          it.location.toLowerCase().includes(q) ||
-          it.contact.toLowerCase().includes(q);
-        return matchesFilter && matchesQuery;
+    function resetForm() {
+      editingId = null;
+      itemForm.reset();
+      setDefaultDate();
+      formTitle.textContent = "Report a Lost or Found Item";
+      submitBtn.textContent = "Add Report";
+      cancelEditBtn.style.display = "none";
+    }
+
+    function renderItems() {
+      updateStats();
+
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedType = typeFilter.value;
+      const selectedCategory = categoryFilter.value;
+      const selectedStatus = statusFilter.value;
+
+      const filtered = items.filter((item) => {
+        const matchesType = selectedType === "All" || item.type === selectedType;
+        const matchesCategory = selectedCategory === "All" || item.category === selectedCategory;
+        const matchesStatus = selectedStatus === "All" || item.status === selectedStatus;
+        const matchesSearch =
+          !query ||
+          item.name.toLowerCase().includes(query) ||
+          item.location.toLowerCase().includes(query) ||
+          item.contact.toLowerCase().includes(query) ||
+          (item.description && item.description.toLowerCase().includes(query));
+
+        return matchesType && matchesCategory && matchesStatus && matchesSearch;
       });
 
       if (filtered.length === 0) {
-        itemsList.innerHTML = "<p class='sub'>No matching items found yet.</p>";
+        itemsList.innerHTML = `<div class="empty-state">No matching items found. Add a new report above or adjust filters.</div>`;
         return;
       }
 
       itemsList.innerHTML = filtered
-        .map(
-          (it) => `
-          <div class="item ${it.status === "Claimed" ? "claimed" : ""}">
-            <span class="badge">${it.status}</span>
-            <h3>${it.title}</h3>
-            <div class="meta">Place: ${it.location}<br/>Contact: ${it.contact}</div>
-            ${
-              it.status !== "Claimed"
-                ? `<button class="claim-btn" onclick="markClaimed(${it.id})">Mark Claimed</button>`
-                : ""
-            }
-          </div>
-        `
-        )
+        .map((item) => {
+          const isClaimed = item.status === "Claimed";
+          const cardClass = isClaimed ? "claimed" : item.type === "Lost Item" ? "lost" : "found";
+          const typeBadgeClass = item.type === "Lost Item" ? "lost" : "found";
+
+          return `
+            <article class="item-card ${cardClass}">
+              <div>
+                <div class="badges">
+                  <span class="badge ${typeBadgeClass}">${escapeHtml(item.type)}</span>
+                  <span class="badge">${escapeHtml(item.category || "Other")}</span>
+                  <span class="badge ${isClaimed ? "claimed" : ""}">${escapeHtml(item.status)}</span>
+                </div>
+                <h2 class="item-title">${escapeHtml(item.name)}</h2>
+                <div class="item-meta">
+                  <div><strong>Place:</strong> ${escapeHtml(item.location)}</div>
+                  <div><strong>Contact:</strong> ${escapeHtml(item.contact)}</div>
+                  <div><strong>Date:</strong> ${escapeHtml(item.date || "N/A")}</div>
+                </div>
+                ${item.description ? `<p class="item-desc">${escapeHtml(item.description)}</p>` : ""}
+              </div>
+
+              <div class="card-actions">
+                <button class="btn-sm btn-claim" type="button" onclick="toggleClaim(${item.id})">
+                  ${isClaimed ? "Reopen" : "Mark Claimed"}
+                </button>
+                <button class="btn-sm" type="button" onclick="startEdit(${item.id})">Edit</button>
+                <button class="btn-sm btn-delete" type="button" onclick="deleteItem(${item.id})">Delete</button>
+              </div>
+            </article>
+          `;
+        })
         .join("");
     }
 
-    window.markClaimed = function (id) {
-      items = items.map((it) => (it.id === id ? { ...it, status: "Claimed" } : it));
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    itemForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const payload = {
+        type: itemType.value,
+        category: itemCategory.value,
+        name: itemName.value.trim(),
+        location: itemLocation.value.trim(),
+        contact: itemContact.value.trim(),
+        date: itemDate.value,
+        description: itemDesc.value.trim()
+      };
+
+      if (!payload.name || !payload.location || !payload.contact) return;
+
+      if (editingId !== null) {
+        items = items.map((item) => (item.id === editingId ? { ...item, ...payload } : item));
+      } else {
+        items.unshift({
+          id: Date.now(),
+          status: "Open",
+          ...payload
+        });
+      }
+
+      saveItems();
+      resetForm();
+      renderItems();
+    });
+
+    window.toggleClaim = function (id) {
+      items = items.map((item) =>
+        item.id === id ? { ...item, status: item.status === "Claimed" ? "Open" : "Claimed" } : item
+      );
       saveItems();
       renderItems();
     };
 
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const newItem = {
-        id: Date.now(),
-        status: document.getElementById("type").value,
-        title: document.getElementById("title").value.trim(),
-        location: document.getElementById("location").value.trim(),
-        contact: document.getElementById("contact").value.trim(),
-      };
-      items.unshift(newItem);
+    window.startEdit = function (id) {
+      const target = items.find((item) => item.id === id);
+      if (!target) return;
+
+      editingId = id;
+      itemType.value = target.type;
+      itemCategory.value = target.category || "Other";
+      itemName.value = target.name;
+      itemLocation.value = target.location;
+      itemContact.value = target.contact;
+      itemDate.value = target.date || new Date().toISOString().split("T")[0];
+      itemDesc.value = target.description || "";
+
+      formTitle.textContent = "Edit Item Report";
+      submitBtn.textContent = "Save Changes";
+      cancelEditBtn.style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteItem = function (id) {
+      items = items.filter((item) => item.id !== id);
+      if (editingId === id) resetForm();
       saveItems();
       renderItems();
-      form.reset();
+    };
+
+    cancelEditBtn.addEventListener("click", resetForm);
+
+    clearAllBtn.addEventListener("click", () => {
+      if (items.length === 0) return;
+      items = [];
+      saveItems();
+      resetForm();
+      renderItems();
     });
 
-    searchInput.addEventListener("input", renderItems);
-    filterSelect.addEventListener("change", renderItems);
+    [searchInput, typeFilter, categoryFilter, statusFilter].forEach((el) => {
+      el.addEventListener("input", renderItems);
+      el.addEventListener("change", renderItems);
+    });
 
+    setDefaultDate();
     renderItems();
   </script>
 </body>
