@@ -132,6 +132,46 @@
       margin-bottom: 12px;
     }
 
+    .preview-box {
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: #0f172a;
+      border: 1px dashed #3b82f6;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .preview-box.active {
+      display: flex;
+    }
+
+    .preview-thumb {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+
+    .preview-info {
+      flex: 1;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
+    .btn-remove-photo {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
     .form-actions {
       display: flex;
       gap: 10px;
@@ -196,15 +236,35 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 12px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .item-card:hover {
+      border-color: #334155;
     }
 
     .item-img {
       width: 100%;
-      height: 160px;
+      height: 180px;
       object-fit: cover;
       border-radius: 8px;
       margin-bottom: 10px;
       border: 1px solid #1f2937;
+      cursor: zoom-in;
+    }
+
+    .no-photo-box {
+      width: 100%;
+      height: 110px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: #0f172a;
+      border: 1px dashed #293548;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 0.85rem;
     }
 
     .badges {
@@ -305,6 +365,60 @@
       border-radius: 12px;
       color: #94a3b8;
     }
+
+    /* Full Photo Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      position: relative;
+      max-width: 720px;
+      width: 100%;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .modal-box img {
+      max-width: 100%;
+      max-height: 75vh;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
+    .modal-caption {
+      margin-top: 10px;
+      color: #e2e8f0;
+      font-size: 0.92rem;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -312,7 +426,7 @@
     <div class="header">
       <div>
         <h1>Lost &amp; Found Management System</h1>
-        <p>Report, search, filter, edit, and track lost or found items locally.</p>
+        <p>Report, search, filter, edit, and track lost or found items with photos.</p>
       </div>
       <button id="clearAllBtn" class="btn-clear">Clear All Items</button>
     </div>
@@ -363,6 +477,15 @@
           <input type="file" id="itemPhoto" accept="image/*" />
         </div>
 
+        <div id="photoPreviewBox" class="preview-box">
+          <img id="photoPreviewImg" src="" alt="Selected preview" class="preview-thumb" />
+          <div class="preview-info">
+            <div id="photoPreviewName">Photo ready</div>
+            <div style="color:#94a3b8; font-size:0.78rem;">Click Add Report to attach this image</div>
+          </div>
+          <button type="button" id="removePhotoBtn" class="btn-remove-photo">Remove Photo</button>
+        </div>
+
         <textarea id="itemDesc" placeholder="Optional details (color, brand, distinguishing marks...)"></textarea>
 
         <div class="form-actions">
@@ -397,8 +520,17 @@
     <div id="itemsGrid" class="items-grid"></div>
   </div>
 
+  <!-- Image Zoom Modal -->
+  <div id="photoModal" class="modal-backdrop" onclick="closePhotoModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <button type="button" class="modal-close" onclick="closePhotoModal()">✕</button>
+      <img id="modalImg" src="" alt="Zoomed item photo" />
+      <div id="modalCaption" class="modal-caption"></div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = "lost_and_found_system_v1";
+    const STORAGE_KEY = "lost_and_found_system_v2";
 
     const defaultData = [
       {
@@ -435,10 +567,19 @@
     const itemPhoto = document.getElementById("itemPhoto");
     const itemDesc = document.getElementById("itemDesc");
 
+    const photoPreviewBox = document.getElementById("photoPreviewBox");
+    const photoPreviewImg = document.getElementById("photoPreviewImg");
+    const photoPreviewName = document.getElementById("photoPreviewName");
+    const removePhotoBtn = document.getElementById("removePhotoBtn");
+
     const searchInput = document.getElementById("searchInput");
     const typeFilter = document.getElementById("typeFilter");
     const categoryFilter = document.getElementById("categoryFilter");
     const statusFilter = document.getElementById("statusFilter");
+
+    const photoModal = document.getElementById("photoModal");
+    const modalImg = document.getElementById("modalImg");
+    const modalCaption = document.getElementById("modalCaption");
 
     function saveItems() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -449,24 +590,54 @@
       itemDate.value = today;
     }
 
+    function showPreview(src, label) {
+      if (src) {
+        currentPhotoData = src;
+        photoPreviewImg.src = src;
+        photoPreviewName.textContent = label || "Selected Photo";
+        photoPreviewBox.classList.add("active");
+      } else {
+        currentPhotoData = "";
+        photoPreviewImg.src = "";
+        photoPreviewName.textContent = "";
+        photoPreviewBox.classList.remove("active");
+        itemPhoto.value = "";
+      }
+    }
+
     itemPhoto.addEventListener("change", function (e) {
       const file = e.target.files[0];
       if (!file) {
-        currentPhotoData = "";
+        showPreview("", "");
         return;
       }
       const reader = new FileReader();
       reader.onload = function (event) {
-        currentPhotoData = event.target.result;
+        showPreview(event.target.result, file.name);
       };
       reader.readAsDataURL(file);
     });
+
+    removePhotoBtn.addEventListener("click", function () {
+      showPreview("", "");
+    });
+
+    window.openPhotoModal = function (src, title) {
+      modalImg.src = src;
+      modalCaption.textContent = title || "Item Photo";
+      photoModal.classList.add("open");
+    };
+
+    window.closePhotoModal = function () {
+      photoModal.classList.remove("open");
+      modalImg.src = "";
+    };
 
     function resetForm() {
       itemForm.reset();
       setDefaultDate();
       editingId = null;
-      currentPhotoData = "";
+      showPreview("", "");
       formTitle.textContent = "Report a Lost or Found Item";
       submitBtn.textContent = "Add Report";
       cancelEditBtn.style.display = "none";
@@ -517,7 +688,11 @@
       itemsGrid.innerHTML = filtered.map(item => `
         <div class="item-card">
           <div>
-            ${item.photo ? `<img src="${item.photo}" alt="${escapeHTML(item.name)}" class="item-img" />` : ""}
+            ${
+              item.photo
+                ? `<img src="${item.photo}" alt="${escapeHTML(item.name)}" class="item-img" onclick="window.openPhotoModal('${item.photo}', '${escapeHTML(item.name)} - ${escapeHTML(item.location)}')" />`
+                : `<div class="no-photo-box">No Photo Attached</div>`
+            }
             <div class="badges">
               <span class="badge ${item.type === "Lost" ? "badge-lost" : "badge-found"}">${escapeHTML(item.type)}</span>
               <span class="badge badge-cat">${escapeHTML(item.category)}</span>
@@ -559,7 +734,7 @@
             return {
               ...item,
               ...payload,
-              photo: currentPhotoData || item.photo
+              photo: currentPhotoData
             };
           }
           return item;
@@ -601,7 +776,7 @@
       itemContact.value = target.contact;
       itemDate.value = target.date;
       itemDesc.value = target.desc || "";
-      currentPhotoData = target.photo || "";
+      showPreview(target.photo || "", target.photo ? "Saved Photo" : "");
 
       formTitle.textContent = "Edit Item Report";
       submitBtn.textContent = "Update Report";
@@ -636,5 +811,3 @@
   </script>
 </body>
 </html>
-   
-      
